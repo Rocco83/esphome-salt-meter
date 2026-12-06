@@ -293,6 +293,9 @@ sensor:
       - throttle_average: ${publish_interval}
       # distance from the module's face, not from the transducer inside it
       - lambda: return x + id(sensor_offset).state;
+      # accuracy_decimals only sets HA's display precision (HA >= 2025.7):
+      # round on the device so automations get 41.7, not 41.700008392334
+      - round: 1
 
   # Salt height above the bottom: 0 = empty, "Distanza Fondo" - "Distanza Pieno" = full
   - platform: copy
@@ -302,11 +305,13 @@ sensor:
     icon: mdi:shaker-outline
     unit_of_measurement: "cm"
     state_class: measurement
-    accuracy_decimals: 0
+    accuracy_decimals: 1
     filters:
       - lambda: |-
           float h = id(empty_distance).state - x;
           return clamp(h, 0.0f, id(empty_distance).state - id(full_distance).state);
+      # sale.yaml prints this state in its alerts: 17.8, not 17.799991607666
+      - round: 1
     on_value:
       then:
         - component.update: salt_level_percent
@@ -319,6 +324,8 @@ sensor:
     icon: mdi:shaker-outline
     accuracy_decimals: 0
     update_interval: never
+    filters:
+      - round: 0
     lambda: |-
       float span = id(empty_distance).state - id(full_distance).state;
       if (isnan(id(salt_meter).state) || span <= 0) return {};
@@ -346,6 +353,9 @@ sensor:
     name: "Chip Temperature"
     entity_category: diagnostic
     update_interval: 60s
+    accuracy_decimals: 1
+    filters:
+      - round: 1
 
 binary_sensor:
   # off = no valid frame for sensor_timeout_ms: cable, power or sensor fault.
