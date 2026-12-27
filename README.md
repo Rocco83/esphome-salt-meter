@@ -53,19 +53,24 @@ DevKit outside the lid.
 ```
 distance  = median of ~2.5 s of frames, averaged over 60 s
             + Offset Sensore                                 ("Distanza Sensore")
-height    = clamp(Distanza Fondo - distance, 0, Distanza Fondo - Distanza Pieno)
-percent   = height / (Distanza Fondo - Distanza Pieno) * 100
+height    = min(Distanza Fondo - distance, Distanza Fondo - Distanza Pieno)
+percent   = height / (Distanza Fondo - Distanza Pieno) * 100     (limited to 0-100)
 ```
 
 `Offset Sensore` (default 2.0 cm) corrects for the transducer sitting inside the module: without
 it, a target 50 cm from the module's face reads 48 cm. Checked every 10 cm on 2026-11-05. The
 per-frame UART log shows the raw value, without the offset.
 
-`Distanza Fondo` (sensor face to tank bottom) and `Distanza Pieno` (sensor face to the
+The height can go negative: the surface is then below the zero, so `Distanza Fondo` may be wrong.
+
+`Distanza Fondo` (sensor face to the zero of the scale) and `Distanza Pieno` (sensor face to the
 "full" level) are `number` entities, changeable from HA and stored in flash. The defaults
 are in `substitutions:`: 49 cm (as on the old meter) and 0 cm. The scale therefore runs from
 0 cm (empty) to the full depth of the tank. With `Distanza Pieno` at 0, 100 % is never quite
 reached, because the sensor cannot see closer than 3 cm.
+
+On this tank `Distanza Fondo` is 49.5 cm, the water line, not the bottom (59.5 cm): the sensor
+cannot see salt that is under water. The measurements behind it are in `salt-meter.yaml`.
 
 Calibration: with the tank empty, press **Calibra Fondo**. It copies the current
 `Distanza Sensore` into `Distanza Fondo`. With salt in the tank, measure the depth with a

@@ -227,6 +227,15 @@ number:
     optimistic: true
     restore_value: true
 
+  # Zero of the scale. The value in use is stored in flash (set from HA or the
+  # web page), the default above only applies to an empty flash. History:
+  #   old meter   49    tank bottom, on the old sensor's mounting
+  #   2026-11-05  59.5  tank bottom, calibrated with the tank empty
+  #   2026-12-27  49.5  water line
+  # Why 49.5: from 12 to 18 Dec 2026 the distance stayed at 49.5-49.6 cm, and
+  # with the lid open the salt was under water. The sensor sees the water, not
+  # the salt below it. The refill of 18 Dec took it from 49.6 to 30.3 cm.
+  # Longer distances were seen on 10-11 Dec (up to 58.9 cm), unexplained.
   - platform: template
     name: "Distanza Fondo"
     id: empty_distance
@@ -297,7 +306,9 @@ sensor:
       # round on the device so automations get 41.7, not 41.700008392334
       - round: 1
 
-  # Salt height above the bottom: 0 = empty, "Distanza Fondo" - "Distanza Pieno" = full
+  # Salt height above "Distanza Fondo": 0 = empty, "Distanza Fondo" - "Distanza Pieno" = full.
+  # Not limited at 0 on purpose: a clearly negative value means the surface is
+  # below the zero, so "Distanza Fondo" may be wrong. The % stays within 0-100.
   - platform: copy
     source_id: distance_cm
     name: "Sale Rimanente - cm"
@@ -309,7 +320,7 @@ sensor:
     filters:
       - lambda: |-
           float h = id(empty_distance).state - x;
-          return clamp(h, 0.0f, id(empty_distance).state - id(full_distance).state);
+          return std::min(h, id(empty_distance).state - id(full_distance).state);
       # sale.yaml prints this state in its alerts: 17.8, not 17.799991607666
       - round: 1
     on_value:
